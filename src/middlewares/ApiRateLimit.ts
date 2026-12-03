@@ -25,7 +25,7 @@ const verifiedUser = (req: Request): JwtPayload | undefined => {
  * de uma empresa saem pelo mesmo IP público; sem token válido, o IP. Isentos: `/health` e token de
  * serviço (vem do IP do próprio servidor).
  * shortcut: contador em memória e `req.ip` direto; com várias réplicas ou atrás de proxy/ingress (Kubernetes),
- * usar store compartilhado (Redis) e configurar `trust proxy`.
+ * usar store compartilhado (Redis). O IP real atrás do nginx vem de `TRUST_PROXY` (T24).
  * @param limit Requisições por janela (parâmetro só para os testes).
  */
 export const createApiRateLimit = (limit = API_MAX_REQUESTS) =>

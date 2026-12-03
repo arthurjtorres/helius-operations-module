@@ -11,8 +11,9 @@ services:
       - DB_PASS_JURISTIC=
     build: .
     image: helius/operations:${VERSION:-latest}
+    # Só no loopback da VM: fora dela, o acesso é pelo nginx do front (/api/operations, T24)
     ports:
-      - "${PORT_API_OPERACIONAL}:${PORT_API_OPERACIONAL}"
+      - "127.0.0.1:${PORT_API_OPERACIONAL}:${PORT_API_OPERACIONAL}"
     # Roda só a imagem: sem bind mount do código nem volume de node_modules
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${PORT_API_OPERACIONAL}/health || exit 1"]
