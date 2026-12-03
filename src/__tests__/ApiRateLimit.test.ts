@@ -9,8 +9,9 @@ process.env.JWT_SECRET = SECRET;
 const token = (payload: object, secret = SECRET) => jwt.sign(payload, secret);
 
 /** App mínimo: limitador com 2 requisições por janela + rotas falsas. */
-const buildApp = () => {
+const buildApp = (trustProxy = 0) => {
   const app = express();
+  app.set('trust proxy', trustProxy);
   app.use(createApiRateLimit(2));
   app.get('/health', (_req, res) => res.sendStatus(200));
   app.get('/x', (_req, res) => res.sendStatus(200));
@@ -57,5 +58,28 @@ describe('createApiRateLimit', () => {
   it('token de serviço e /health não são limitados', async () => {
     expect(await statuses(3, '/x', token({ userId: 'svc', tokenType: 'service' }))).toEqual([200, 200, 200]);
     expect(await statuses(3, '/health')).toEqual([200, 200, 200]);
+  });
+});
+
+describe('createApiRateLimit atrás do proxy (trust proxy)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const run = async (trustProxy: number, ips: string[]) => {
+    const server = buildApp(trustProxy).listen(0);
+    await new Promise<void>(r => server.once('listening', () => r()));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const out: number[] = [];
+    for (const ip of ips) out.push((await fetch(base + '/x', { headers: { 'X-Forwarded-For': ip } })).status);
+    await new Promise(r => server.close(r));
+    return out;
+  };
+
+  it('com 1 salto, IPs de origem diferentes contam separado', async () => {
+    expect(await run(1, ['10.0.0.1', '10.0.0.1', '10.0.0.2', '10.0.0.1'])).toEqual([200, 200, 200, 429]);
+  });
+
+  it('sem trust proxy, X-Forwarded-For é ignorado (todos contam pelo mesmo IP)', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined); // aviso do express-rate-limit
+    expect(await run(0, ['10.0.0.1', '10.0.0.2', '10.0.0.3'])).toEqual([200, 200, 429]);
   });
 });

@@ -7,9 +7,13 @@ import Response from "./utils/Response";
 import errorHandler from "./middlewares/ErrorHandler";
 import { createApiRateLimit } from "./middlewares/ApiRateLimit";
 import { buildCorsOptions, resolveAllowedOrigins } from "./utils/corsOptions";
+import { trustProxyHops } from "./utils/trustProxy";
 import "dotenv/config";
 
 const app = express();
+
+// IP real atrás do nginx (T24); antes dos middlewares que leem req.ip (limite de requisições)
+app.set('trust proxy', trustProxyHops());
 
 // CORS primeiro: lista exata de origens (CORS_ORIGINS ou fallback), registrada uma vez na subida
 const allowedOrigins = resolveAllowedOrigins();
